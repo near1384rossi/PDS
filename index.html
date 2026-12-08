@@ -153,6 +153,18 @@ textarea.grow{resize:none;overflow:hidden}
 .trow2.memo[aria-current=true]{background:#FBEFC7}
 .fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 6px 10px}
 .fbar input,.fbar select{height:38px;border:1px solid #D9CDBE;border-radius:10px;padding:0 10px;font-size:15px;background:#fff;min-width:0}
+.mpathbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 4px 10px;padding:8px 10px;border-radius:12px;background:#F6EFE3}
+.mpathbar select{min-width:180px}
+.fhint{margin:0 4px 8px;font-size:13px;color:#1F4FB8}
+.fhint:empty{display:none}
+.trow2 .mact{width:40px;height:40px;border:0;background:transparent;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#9C8C7A;flex:none}
+.trow2 .mact:hover{background:#EFE7DC}
+.trow2 .pick{width:24px;height:24px;border-radius:7px;border:2px solid #8FB2E8;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.trow2 .pick[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.movebar{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom));z-index:12;background:#2B241E;color:#fff;border-radius:16px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.movebar select{flex:1 1 160px;min-width:0;height:40px;border-radius:10px;border:0;padding:0 8px;font-size:15px}
+.movebar .pill{background:transparent;color:#fff;border-color:#8C7C6C}
+@media(min-width:900px){.movebar{right:calc(50% + 12px)}}
 .mfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .mfold{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
 .mfold select{height:40px;border:1px solid #D9CDBE;border-radius:10px;padding:0 8px;font-size:15px;background:#fff;max-width:220px}
@@ -274,7 +286,9 @@ textarea.grow{resize:none;overflow:hidden}
       <input id="mSearch" type="search" placeholder="메모 검색" autocomplete="off">
       <button type="button" class="pill" id="newFolder">＋ 새 폴더</button>
       <button type="button" class="pill" id="pasteMemo">붙여넣어 새 메모</button>
+      <button type="button" class="pill" id="selMode">선택해서 옮기기</button>
     </div>
+    <p class="fhint" id="fHint"></p>
     <p class="muted hide" id="pasteHint" style="margin:0 4px 8px">새 메모를 만들었습니다. 내용 칸을 길게 눌러 <b>붙여넣기</b>하세요.</p>
     <div id="memoTree" role="tree" aria-label="메모 폴더"></div>
   </div>
@@ -290,13 +304,12 @@ textarea.grow{resize:none;overflow:hidden}
         <button type="button" data-memomode="ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>손글씨</button>
       </div>
     </div>
-    <div id="mPath" class="muted" style="margin:0 4px 8px"></div>
+    <div class="mpathbar"><label class="mfold" style="font-size:14px;color:var(--ink)"><span>📁 저장 위치</span><select id="mFolder" aria-label="메모 저장 위치(폴더)"></select></label><span class="muted">바꾸면 바로 그 폴더로 옮겨집니다</span></div>
     <div id="memoEmpty" class="empty">왼쪽에서 메모를 고르거나 오른쪽 아래 버튼으로 새 메모를 만드세요.</div>
     <label for="mtext" class="sr">메모 내용</label>
     <textarea id="mtext" class="f mtext" placeholder="내용을 입력하세요"></textarea>
     <div id="memoInk"></div>
     <div class="mfoot">
-      <label class="mfold"><span>폴더</span><select id="mFolder" aria-label="메모 폴더 이동"></select></label>
       <span class="muted" id="msaved" style="flex:1"></span>
       <button type="button" class="pt" id="shareMemo">애플 메모로 보내기</button>
       <button type="button" class="pt" id="delMemo">메모 삭제</button>
@@ -340,7 +353,7 @@ textarea.grow{resize:none;overflow:hidden}
   <div class="pane">
     <div class="hdr"><h1>설정</h1><span class="syncchip" role="status"></span></div>
     <div id="setMenu"></div>
-    <p class="note">나의 다이어리 · v0.7</p>
+    <p class="note">나의 다이어리 · v0.7.1</p>
   </div>
   <div class="pane">
     <div class="hdr">
@@ -373,6 +386,13 @@ textarea.grow{resize:none;overflow:hidden}
       <button type="button" class="pill" data-evclose style="height:46px">취소</button>
     </div>
   </form>
+</div>
+
+<div id="moveBar" class="movebar hide" role="region" aria-label="선택한 메모 옮기기">
+  <b id="moveCnt">0개 선택</b>
+  <label class="sr" for="moveTo">옮길 폴더</label><select id="moveTo"></select>
+  <button type="button" class="btn" id="moveGo" style="height:40px">옮기기</button>
+  <button type="button" class="pill" id="moveCancel" style="height:40px">취소</button>
 </div>
 
 <nav class="tabs" aria-label="하단 메뉴">
@@ -408,7 +428,7 @@ textarea.grow{resize:none;overflow:hidden}
     see:load('see',{}), seeInk:load('seeInk',{}), seeMode:load('seeMode','type'),
     memos:load('memos',[{id:1,title:'사용법',text:'· 아래 탭을 한 번 더 누르면 그 탭의 첫 화면(오늘)으로 돌아갑니다.\n· 손글씨: 펜슬 끝으로 같은 자리를 빠르게 두 번 톡톡 치면 펜 ↔ 지우개가 바뀝니다.\n· 설정 → 백업에서 백업 파일을 저장해 두세요.',strokes:[],mode:'type',updated:Date.now()}]),
     cur:null, detail:{cal:false,memo:false,set:false}, setSel:'sync',
-    folders:load('folders',[]), fopen:load('fopen',{}), curFolder:null, renaming:null, q:'', gtDel:load('gtdel',[])
+    folders:load('folders',[]), fopen:load('fopen',{}), curFolder:null, renaming:null, q:'', gtDel:load('gtdel',[]), selMode:false, picked:{}, mmove:null
   };
   /* 실행 기록: 1시간 단위(옛 형식) → 30분 단위로 변환 */
   function migrateLog(log){Object.keys(log||{}).forEach(function(day){var l=log[day];Object.keys(l).forEach(function(k){if(/^\d+$/.test(k)&&!((k+'.5') in l))l[k+'.5']=l[k]})});return log}
@@ -536,7 +556,7 @@ textarea.grow{resize:none;overflow:hidden}
       if(t==='rec'){S.sel=TODAY}
       if(t==='set'){S.detail.set=false}
     }
-    S.tab=t;
+    S.tab=t;if(t!=='memo'){S.selMode=false;S.picked={}}$('moveBar').classList.add('hide');
     ['cal','todo','memo','rec','set'].forEach(function(x){$('v-'+x).classList.toggle('hide',x!==t)});
     document.querySelectorAll('[data-tab]').forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
     var f=FAB[t];$('fab').classList.toggle('hide',!f);
@@ -697,7 +717,7 @@ textarea.grow{resize:none;overflow:hidden}
         '<div id="restoreBox" class="hide" style="background:#FBE3E0;border-radius:12px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:8px"><b id="restoreMsg" style="font-size:15px"></b><div style="display:flex;gap:8px"><button type="button" class="btn" data-restore-ok>복원하기</button><button type="button" class="pill" data-restore-cancel>취소</button></div></div>'+
         '<p class="msg" id="bkMsg"></p></div>';
     }else{
-      b='<div class="sgrp"><h3>정보</h3><div class="opt"><div><b>버전</b><span>0.7 · 일정 수정 · 메모 폴더 · Google Tasks</span></div></div><div class="opt"><div><b>데이터 저장 위치</b><span>'+(SYNC.db?'이 기기 + claude.ai 계정 (동기화)':'이 기기 (백업 파일을 주기적으로 저장하세요)')+'</span></div></div></div>';
+      b='<div class="sgrp"><h3>정보</h3><div class="opt"><div><b>버전</b><span>0.7.1 · 메모 옮기기 개선</span></div></div><div class="opt"><div><b>데이터 저장 위치</b><span>'+(SYNC.db?'이 기기 + claude.ai 계정 (동기화)':'이 기기 (백업 파일을 주기적으로 저장하세요)')+'</span></div></div></div>';
     }
     $('setTitle').textContent=title;$('setBody').innerHTML=b;
     var st=$('startTab');if(st)st.addEventListener('change',function(){settings.startTab=this.value;save('settings',settings)});
@@ -1178,15 +1198,22 @@ textarea.grow{resize:none;overflow:hidden}
   function saveFolders(){save('folders',S.folders)}
   function touchMemo(m){m.updated=Date.now();rawSave('memos',S.memos);dirty('memo:'+m.id)}
   function whenTxt(t){var dt=new Date(t);return ds(dt)===TODAY?pad(dt.getHours())+':'+pad(dt.getMinutes()):(dt.getMonth()+1)+'/'+dt.getDate()}
+  function destOpts(cur){return '<option value="">미분류 (폴더 없음)</option>'+S.folders.map(function(x){return{id:x.id,p:fPath(x.id).join(' › ')}}).sort(function(a,b){return a.p.localeCompare(b.p,'ko')}).map(function(x){return '<option value="'+x.id+'"'+(x.id===cur?' selected':'')+'>'+esc(x.p)+'</option>'}).join('')}
+  var IC_MOVE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/></svg>';
   function memoRow(m,depth,path){
-    return '<div class="trow2 memo" role="treeitem" aria-current="'+(m.id===S.cur&&(wide()||S.detail.memo))+'" style="padding-left:'+(8+depth*18+28)+'px" draggable="true" data-drag="m:'+m.id+'">'+IC_MEMO+
-      '<button type="button" class="nm" data-memo="'+m.id+'" style="border:0;background:transparent;text-align:left;padding:10px 0;font:inherit">'+esc(m.title||'제목 없음')+(path?'<span class="ct" style="display:block">'+esc(path)+'</span>':'')+'</button><span class="ct">'+whenTxt(m.updated)+(m.strokes&&m.strokes.length?' ✎':'')+'</span></div>';
+    var picked=!!S.picked[m.id],pad0=8+depth*18+(S.selMode?0:28);
+    var h='<div class="trow2 memo" role="treeitem" aria-current="'+(!S.selMode&&m.id===S.cur&&(wide()||S.detail.memo))+'" style="padding-left:'+pad0+'px" draggable="true" data-drag="m:'+m.id+'">'+
+      (S.selMode?'<button type="button" class="pick" data-mpick="'+m.id+'" aria-pressed="'+picked+'" aria-label="'+esc(m.title||'제목 없음')+' 선택">'+(picked?ICON_CHECK:'')+'</button>':'')+IC_MEMO+
+      '<button type="button" class="nm" '+(S.selMode?'data-mpick="'+m.id+'"':'data-memo="'+m.id+'"')+' style="border:0;background:transparent;text-align:left;padding:10px 0;font:inherit">'+esc(m.title||'제목 없음')+(path?'<span class="ct" style="display:block">'+esc(path)+'</span>':'')+'</button><span class="ct">'+whenTxt(m.updated)+(m.strokes&&m.strokes.length?' ✎':'')+'</span>'+
+      (S.selMode?'':'<button type="button" class="mact" data-mmove="'+m.id+'" aria-label="'+esc(m.title||'메모')+' 옮기기" title="다른 폴더로 옮기기">'+IC_MOVE+'</button>')+'</div>';
+    if(!S.selMode&&String(S.mmove)===String(m.id))h+='<div class="fbar" style="padding-left:'+(pad0+24)+'px"><label class="mfold"><span>옮길 곳</span><select data-mmoveto="'+m.id+'" aria-label="옮길 폴더">'+destOpts(fById(m.folder)?m.folder:'')+'</select></label><button type="button" class="pill" data-mmove="'+m.id+'" style="height:38px">닫기</button></div>';
+    return h;
   }
   function folderBar(f){
     if(S.renaming===f.id)return '<div class="fbar" style="padding-left:'+(8+fPath(f.id).length*18)+'px"><label class="sr" for="fName">폴더 이름</label><input id="fName" value="'+esc(f.name)+'" style="flex:1 1 140px"><button type="button" class="btn" data-frsave="'+f.id+'" style="height:38px">저장</button><button type="button" class="pill" data-frcancel style="height:38px">취소</button></div>';
     var desc=fDesc(f.id),opts='<option value="">맨 위 (폴더 없음)</option>'+S.folders.filter(function(x){return !desc[x.id]}).map(function(x){return{id:x.id,p:fPath(x.id).join(' › ')}}).sort(function(a,b){return a.p.localeCompare(b.p,'ko')}).map(function(x){return '<option value="'+x.id+'"'+(x.id===f.parent?' selected':'')+'>'+esc(x.p)+'</option>'}).join('');
     var armed=S.fdelArm&&S.fdelArm.id===f.id&&Date.now()-S.fdelArm.t<4000;
-    return '<div class="fbar" style="padding-left:'+(8+fPath(f.id).length*18)+'px"><button type="button" class="pill" data-frename="'+f.id+'" style="height:38px">이름 바꾸기</button><button type="button" class="pill" data-fsub="'+f.id+'" style="height:38px">＋ 하위 폴더</button><label class="mfold"><span>위치</span><select data-fmove="'+f.id+'" aria-label="폴더 옮길 위치">'+opts+'</select></label><button type="button" class="pill" data-fdel="'+f.id+'" style="height:38px;color:#B3261E">'+(armed?'한 번 더 누르면 삭제':'삭제')+'</button></div>';
+    return '<div class="fbar" style="padding-left:'+(8+fPath(f.id).length*18)+'px"><button type="button" class="btn" data-fnewmemo="'+f.id+'" style="height:38px">＋ 이 폴더에 새 메모</button><button type="button" class="pill" data-frename="'+f.id+'" style="height:38px">이름 바꾸기</button><button type="button" class="pill" data-fsub="'+f.id+'" style="height:38px">＋ 하위 폴더</button><label class="mfold"><span>위치</span><select data-fmove="'+f.id+'" aria-label="폴더 옮길 위치">'+opts+'</select></label><button type="button" class="pill" data-fdel="'+f.id+'" style="height:38px;color:#B3261E">'+(armed?'한 번 더 누르면 삭제':'삭제')+'</button></div>';
   }
   function renderTree(pid,depth){
     var h='';
@@ -1209,11 +1236,16 @@ textarea.grow{resize:none;overflow:hidden}
     }else{
       h=renderTree(null,0);
       var loose=mIn(null);
-      h+='<div class="trow2 folder'+(S.curFolder===null&&S.fRootSel?' sel':'')+'" data-dropf="" style="padding-left:8px;margin-top:6px"><span class="car"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9C8C7A" stroke-width="1.5" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><button type="button" class="nm" data-fsel="" style="border:0;background:transparent;text-align:left;padding:10px 0;font:inherit;color:var(--mute)">폴더 없음</button><span class="ct">'+loose.length+'</span></div>';
+      h+='<div class="trow2 folder'+(S.curFolder===null&&S.fRootSel?' sel':'')+'" data-dropf="" style="padding-left:8px;margin-top:6px"><span class="car"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9C8C7A" stroke-width="1.5" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><button type="button" class="nm" data-fsel="" style="border:0;background:transparent;text-align:left;padding:10px 0;font:inherit;color:var(--mute)">미분류 (폴더 없음)</button><span class="ct">'+loose.length+'</span></div>';
       loose.forEach(function(m){h+=memoRow(m,0)});
       if(!S.folders.length&&!S.memos.length)h='<p class="empty">＋ 새 폴더로 폴더를 만들고, 오른쪽 아래 버튼으로 메모를 추가하세요.</p>';
     }
     $('memoTree').innerHTML=h;
+    $('fHint').textContent=S.selMode?'옮길 메모를 체크한 뒤 아래에서 폴더를 고르세요':(S.curFolder&&fById(S.curFolder)?'새 메모는 「'+fPath(S.curFolder).join(' › ')+'」 폴더에 저장됩니다':(S.folders.length?'폴더를 누르면 그 폴더 안에 새 메모를 만들 수 있습니다':''));
+    $('selMode').textContent=S.selMode?'선택 끝내기':'선택해서 옮기기';$('selMode').setAttribute('aria-pressed',S.selMode);
+    var nPick=Object.keys(S.picked).filter(function(k){return S.picked[k]}).length;
+    $('moveBar').classList.toggle('hide',!(S.selMode&&S.tab==='memo'));
+    if(S.selMode){$('moveCnt').textContent=nPick+'개 선택';var mt=$('moveTo'),keep=mt.value;mt.innerHTML=destOpts(keep);if(keep)mt.value=keep;$('moveGo').disabled=!nPick}
     var fi=$('fName');if(fi&&S.renaming){fi.focus();fi.select();fi.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();renameSave(S.renaming)}if(e.key==='Escape'){S.renaming=null;renderMemoTree()}}}
   }
   function renameSave(id){var f=fById(id),v=($('fName')&&$('fName').value.trim())||'';if(f&&v){f.name=v;saveFolders()}S.renaming=null;renderMemoTree();fillFolderSelect()}
@@ -1224,13 +1256,14 @@ textarea.grow{resize:none;overflow:hidden}
     S.memos.forEach(function(m){if(m.folder===id){m.folder=f.parent||null;touchMemo(m)}});
     S.folders=S.folders.filter(function(x){return x.id!==id});saveFolders();S.curFolder=null;renderMemo();
   }
-  function moveMemo(mid,fid){var m=null;S.memos.forEach(function(x){if(String(x.id)===String(mid))m=x});if(!m)return;m.folder=fid||null;if(fid){S.fopen[fid]=true;rawSave('fopen',S.fopen)}touchMemo(m);renderMemo()}
+  function moveMemo(mid,fid,noRender){var m=null;S.memos.forEach(function(x){if(String(x.id)===String(mid))m=x});if(!m)return;m.folder=fid||null;if(fid){var ff=fById(fid),g=0;while(ff&&g++<50){S.fopen[ff.id]=true;ff=fById(ff.parent)}rawSave('fopen',S.fopen)}touchMemo(m);if(!noRender)renderMemo()}
+  function toast(t){var el=$('msaved');if(el)el.textContent=t;var fh=$('fHint');if(fh){fh.textContent='✓ '+t;}}
   function moveFolder(id,to){var f=fById(id);if(!f||(to&&fDesc(id)[to]))return;f.parent=to||null;if(to){S.fopen[to]=true;rawSave('fopen',S.fopen)}saveFolders();renderMemoTree();fillFolderSelect()}
   function fillFolderSelect(){
     var m=curMemo();
-    $('mFolder').innerHTML='<option value="">폴더 없음</option>'+S.folders.map(function(x){return{id:x.id,p:fPath(x.id).join(' › ')}}).sort(function(a,b){return a.p.localeCompare(b.p,'ko')}).map(function(x){return '<option value="'+x.id+'">'+esc(x.p)+'</option>'}).join('');
+    $('mFolder').innerHTML=destOpts('');
     $('mFolder').value=m&&fById(m.folder)?m.folder:'';
-    $('mPath').textContent=m?(fById(m.folder)?'📁 '+fPath(m.folder).join(' › '):'📁 폴더 없음'):'';
+
   }
   // 끌어다 놓기 (노트북 마우스)
   (function(){
@@ -1244,7 +1277,7 @@ textarea.grow{resize:none;overflow:hidden}
   })();
   $('mSearch').addEventListener('input',function(){S.q=this.value;renderMemoTree()});
   $('mFolder').addEventListener('change',function(){var m=curMemo();if(m)moveMemo(m.id,this.value||null)});
-  $('memoTree').addEventListener('change',function(e){var sl=e.target.closest('[data-fmove]');if(sl)moveFolder(sl.dataset.fmove,sl.value||null)});
+  $('memoTree').addEventListener('change',function(e){var sl=e.target.closest('[data-fmove]');if(sl)moveFolder(sl.dataset.fmove,sl.value||null);var ms=e.target.closest('[data-mmoveto]');if(ms){var mid=ms.dataset.mmoveto;S.mmove=null;moveMemo(mid,ms.value||null);toast('옮겼습니다')}});
   function grow(el){if(!el||el.offsetParent===null)return;el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'}
   function newMemo(text,title){var id=Date.now();if(S.curFolder){var ff=fById(S.curFolder),g=0;while(ff&&g++<50){S.fopen[ff.id]=true;ff=fById(ff.parent)}rawSave('fopen',S.fopen)}S.memos.push({id:id,title:title||'',text:text||'',strokes:[],mode:'type',updated:id,folder:S.curFolder||null});S.cur=id;S.detail.memo=true;saveMemos();renderMemo();return id}
   function shareMemo(){
@@ -1295,6 +1328,12 @@ textarea.grow{resize:none;overflow:hidden}
     if(d.fsub){newFolder(d.fsub);return}
     if(d.fdel){if(S.fdelArm&&S.fdelArm.id===d.fdel&&Date.now()-S.fdelArm.t<4000){S.fdelArm=null;delFolder(d.fdel)}else{S.fdelArm={id:d.fdel,t:Date.now()};renderMemoTree()}return}
     if(b.id==='newFolder'){newFolder(S.curFolder);return}
+    if(b.id==='selMode'){S.selMode=!S.selMode;S.picked={};S.mmove=null;renderMemoTree();return}
+    if(d.mpick){S.picked[d.mpick]=!S.picked[d.mpick];renderMemoTree();return}
+    if(b.id==='moveCancel'){S.selMode=false;S.picked={};renderMemoTree();return}
+    if(b.id==='moveGo'){var to=$('moveTo').value||null,ids=Object.keys(S.picked).filter(function(k){return S.picked[k]});ids.forEach(function(id){moveMemo(id,to,true)});S.selMode=false;S.picked={};renderMemo();toast(ids.length+'개 메모를 옮겼습니다');return}
+    if(d.mmove){S.mmove=String(S.mmove)===String(d.mmove)?null:d.mmove;renderMemoTree();return}
+    if(d.fnewmemo){S.curFolder=d.fnewmemo;newMemo();setTimeout(function(){$('mtitle').focus()},50);return}
     if(b.id==='pasteMemo'){pasteMemo();return}
     if(b.id==='shareMemo'){shareMemo();return}
     if(b.hasAttribute('data-gconnect')){gAuth();return}
